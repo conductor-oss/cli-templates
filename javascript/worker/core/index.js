@@ -1,39 +1,31 @@
-const { orkesConductorClient } = require("@io-orkes/conductor-javascript");
-const { TaskManager } = require("@io-orkes/conductor-javascript");
-const serverSettings = {
+const { OrkesClients, TaskHandler } = require("@io-orkes/conductor-javascript");
+
+const config = {
+  serverUrl: "{{server_url}}",
+{{#auth_key}}
   keyId: "{{auth_key}}",
   keySecret: "{{auth_secret}}",
-  serverUrl: "{{server_url}}",
+{{/auth_key}}
 };
 
-const clientPromise = orkesConductorClient(serverSettings);
-async function createTaskManager() {
-  const client = await clientPromise;
-  return new TaskManager(
-    client,
-    [
-    {
-    taskDefName: "{{taskname}}",
-    execute: async ({ inputData }) => {
-    
-      const message ="Hello world"
-      return {
-        outputData: { message },
-        status: "COMPLETED",
-      };
-    },
-  }
-    ],
-    {
-      logger: console,
-      options: { concurrency: 2, pollInterval: 100 },
-    }
-  );
-}
-
 async function main() {
-    const taskManager = await createTaskManager();
-    taskManager.startPolling();
+  const clients = await OrkesClients.from(config);
+
+  const taskHandler = new TaskHandler(clients, [
+    {
+      taskDefName: "{{taskname}}",
+      execute: async (task) => {
+        const message = "Hello world";
+        return {
+          outputData: { message },
+          status: "COMPLETED",
+        };
+      },
+    },
+  ]);
+
+  taskHandler.startPolling();
+  console.log("Worker started, polling for tasks...");
 }
 
-main();
+main().catch(console.error);
